@@ -105,9 +105,7 @@ impl<'a, FS: FileSystem> Renderer<'a, FS> {
             loop {
                 let filename = format!("image{}{}", i, ext);
 
-                if !self.section.files.contains(&filename) {
-                    self.section.files.insert(filename.clone());
-
+                if self.section.claim_file(&filename) {
                     return Ok(filename);
                 }
 
@@ -120,9 +118,7 @@ impl<'a, FS: FileSystem> Renderer<'a, FS> {
         loop {
             let filename = format!("image{}", i);
 
-            if !self.section.files.contains(&filename) {
-                self.section.files.insert(filename.clone());
-
+            if self.section.claim_file(&filename) {
                 return Ok(filename);
             }
 
@@ -161,7 +157,7 @@ mod tests {
         let fs = StubFs { windows };
         let mut section = section::Renderer::new();
         for name in taken {
-            section.files.insert((*name).to_string());
+            section.claim_file(name);
         }
         let output = TypedPathBuf::from_unix("/out");
         let mut renderer = Renderer::new(output, &mut section, Options::default(), fs);
@@ -195,6 +191,14 @@ mod tests {
                 &[]
             ),
             "image2.png"
+        );
+    }
+
+    #[test]
+    fn generated_names_avoid_collisions_differing_only_in_case() {
+        assert_eq!(
+            determine(false, &["image0.png"], None, Some(".PNG"), &[]),
+            "image1.PNG"
         );
     }
 

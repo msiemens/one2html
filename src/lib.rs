@@ -64,7 +64,8 @@ pub fn convert(
 
             let section = with_progress("Parsing input file...", || parser.parse_section(path))?;
 
-            section::Renderer::new().render(&section, output_dir, options, fs)?;
+            let section_name = utils::sanitize_path(section.display_name(), fs)?;
+            section::Renderer::new().render(&section, &section_name, output_dir, options, fs)?;
         }
         Some("onetoc2") => {
             let name = path

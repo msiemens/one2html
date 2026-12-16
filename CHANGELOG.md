@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Sections, section groups, pages, images and attachments whose names differ
+  only in case no longer overwrite each other on case-insensitive file systems.
+
 ### Changed
 
 - Update `onenote_parser` to 2.1.1 (see its

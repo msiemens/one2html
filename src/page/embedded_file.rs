@@ -56,9 +56,7 @@ impl<'a, FS: FileSystem> Renderer<'a, FS> {
         let mut current_filename = sanitized.clone();
 
         loop {
-            if !self.section.files.contains(&current_filename) {
-                self.section.files.insert(current_filename.clone());
-
+            if self.section.claim_file(&current_filename) {
                 return Ok(current_filename);
             }
 
@@ -86,7 +84,7 @@ mod tests {
         let fs = StubFs { windows: false };
         let mut section = section::Renderer::new();
         for name in taken {
-            section.files.insert((*name).to_string());
+            section.claim_file(name);
         }
         let output = TypedPathBuf::from_unix("/out");
         let mut renderer = Renderer::new(output, &mut section, Options::default(), fs);
@@ -109,6 +107,11 @@ mod tests {
             with_taken(&["image.png", "image-0.png", "image-1.png"], "image.png"),
             "image-2.png"
         );
+    }
+
+    #[test]
+    fn suffixes_on_collision_differing_only_in_case() {
+        assert_eq!(with_taken(&["image.png"], "Image.PNG"), "Image-0.PNG");
     }
 
     #[test]

@@ -1,4 +1,4 @@
-use crate::utils::{sanitize_output_filename, sanitize_path};
+use crate::utils::sanitize_path;
 use crate::{Options, page, templates};
 use color_eyre::eyre::Result;
 use onenote_parser::FileSystem;
@@ -7,8 +7,10 @@ use std::collections::HashSet;
 use typed_path::{TypedPath, TypedPathBuf};
 
 pub(crate) struct Renderer {
-    pub(crate) files: HashSet<String>,
-    pub(crate) pages: HashSet<String>,
+    // Names are stored lowercased, as NTFS and (by default) APFS are
+    // case-insensitive.
+    files: HashSet<String>,
+    pages: HashSet<String>,
 }
 
 impl Renderer {
@@ -19,14 +21,20 @@ impl Renderer {
         }
     }
 
+    /// Reserves an asset filename. Returns `false` if it is already taken.
+    pub(crate) fn claim_file(&mut self, filename: &str) -> bool {
+        self.files.insert(filename.to_lowercase())
+    }
+
     pub fn render(
         &mut self,
         section: &Section,
+        name: &str,
         output_dir: TypedPath,
         options: Options,
         fs: impl FileSystem,
     ) -> Result<TypedPathBuf> {
-        let section_dir = output_dir.join(sanitize_path(section.display_name(), fs)?);
+        let section_dir = output_dir.join(name);
 
         fs.make_dir(section_dir.to_path())?;
 
@@ -100,8 +108,7 @@ impl Renderer {
         }
 
         let toc_html = templates::section::render(section.display_name(), &entries)?;
-        let toc_name = sanitize_output_filename(section.display_name(), fs)? + ".html";
-        let toc_file = output_dir.join(toc_name);
+        let toc_file = output_dir.join(format!("{}.html", name));
 
         fs.write_file(toc_file.to_path(), toc_html.as_bytes())?;
 
@@ -118,9 +125,7 @@ impl Renderer {
         let mut i = 0;
 
         loop {
-            if !self.pages.contains(&current_filename) {
-                self.pages.insert(current_filename.clone());
-
+            if self.pages.insert(current_filename.to_lowercase()) {
                 return Ok(current_filename);
             }
 
@@ -128,5 +133,24 @@ impl Renderer {
 
             current_filename = format!("{}_{}", sanitized, i);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Renderer;
+    use crate::test_utils::StubFs;
+
+    #[test]
+    fn page_names_differing_only_in_case_do_not_collide() {
+        let fs = StubFs { windows: false };
+        let mut renderer = Renderer::new();
+        let mut name = |title| renderer.determine_page_filename(title, fs).unwrap();
+
+        assert_eq!(name("Notes"), "Notes");
+        assert_eq!(name("notes"), "notes_1");
+        assert_eq!(name("NOTES_1"), "NOTES_1_1");
+        assert_eq!(name("Übersicht"), "Übersicht");
+        assert_eq!(name("übersicht"), "übersicht_1");
     }
 }
