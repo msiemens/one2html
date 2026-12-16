@@ -1,3 +1,9 @@
+[advisories]
+ignore = [
+    # basic-toml is unmaintained; pulled in by askama_derive, no upgrade available yet.
+    { id = "RUSTSEC-2026-0374", reason = "transitive via askama_derive, no fix available" },
+]
+
 [licenses]
 allow = [
     "Apache-2.0",
