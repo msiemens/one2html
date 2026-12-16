@@ -125,8 +125,7 @@ fn render_text(text: String) -> color_eyre::Result<String> {
         let text_type = TextType::from_char(&c)?;
         if Some(text_type) != current_type {
             if i != 0 {
-                parts.push((current_type, current));
-                current = String::new();
+                parts.push((current_type, std::mem::take(&mut current)));
             }
 
             current_type = Some(text_type);
