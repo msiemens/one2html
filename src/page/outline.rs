@@ -94,10 +94,6 @@ impl<'a, FS: FileSystem> Renderer<'a, FS> {
 
         self.in_list = false;
 
-        if !is_list_item {
-            contents.push_str("</div>");
-        }
-
         let children = element.children();
 
         if !children.is_empty() {
@@ -111,6 +107,8 @@ impl<'a, FS: FileSystem> Renderer<'a, FS> {
 
         if is_list_item {
             contents.push_str("</li>");
+        } else {
+            contents.push_str("</div>");
         }
 
         contents.push('\n');
